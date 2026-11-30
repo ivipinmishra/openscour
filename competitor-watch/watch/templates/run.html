@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Report #{{ run.id }} · Competitor Watch{% endblock %}
+{% block head %}{% if run.status == 'running' %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<h1>Report #{{ run.id }} <span class="badge {{ run.status }}">{{ run.status }}</span></h1>
+<p class="lead">
+  {{ run.trigger | capitalize }} run · started {{ run.started_at.strftime('%Y-%m-%d %H:%M') }} UTC
+  {% if run.finished_at %}· took {{ ((run.finished_at - run.started_at).total_seconds() // 60) | int }} min {{ ((run.finished_at - run.started_at).total_seconds() % 60) | int }} s{% endif %}
+  · {{ run.sources_count }} sources, {{ run.new_sources_count }} new
+</p>
+
+{% if run.error %}<div class="flash err">{{ run.error }}</div>{% endif %}
+
+{% if run.report %}
+<div class="panel report">{{ run.report | md }}</div>
+{% elif run.status == 'running' %}
+<div class="panel"><p>Searching and analyzing… this page refreshes every few seconds.</p></div>
+{% endif %}
+
+<details class="panel" {{ 'open' if run.status != 'succeeded' }}>
+  <summary>Run log</summary>
+  <pre class="log">{{ run.log or 'No log yet.' }}</pre>
+</details>
+
+{% if sources %}
+<details class="panel">
+  <summary>Sources found ({{ sources | length }})</summary>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Competitor</th><th>Topic</th><th>Source</th></tr></thead>
+    <tbody>
+    {% for src in sources %}
+      <tr>
+        <td>{{ src.competitor_name }}</td>
+        <td>{{ src.topic }} {% if src.is_new %}<span class="badge new">new</span>{% endif %}</td>
+        <td>
+          <a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title or src.url }}</a>
+          <div class="source-content">{{ src.content[:400] }}{% if src.content | length > 400 %}…{% endif %}</div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+
+{% if run.status != 'running' %}
+<form method="post" action="/runs/{{ run.id }}/delete" onsubmit="return confirm('Delete this report?')" class="actions">
+  <button class="danger" type="submit">Delete report</button>
+</form>
+{% endif %}
+{% endblock %}

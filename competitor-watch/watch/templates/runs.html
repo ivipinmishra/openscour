@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Reports · Competitor Watch{% endblock %}
+{% block head %}{% if running %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p class="lead">Every run and its report, newest first.</p>
+<form method="post" action="/run" class="actions" style="margin:0 0 16px">
+  <button type="submit" {{ 'disabled' if running }}>{{ 'Running…' if running else 'Run now' }}</button>
+</form>
+{% include "_runs_table.html" %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block head %}{% if running %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="lead">Searches your competitors' latest releases, pricing, promotions and offers, compares them with yours, and recommends actions.</p>
+
+{% if not company.name or n_comp == 0 %}
+<div class="panel">
+  <h2 style="margin-top:0">Get started</h2>
+  <ol>
+    <li><a href="/company">Describe your company</a>: products, pricing and current offers.</li>
+    <li><a href="/competitors/new">Add competitors</a> with their domains and any pricing or promo pages to watch.</li>
+    <li>Review the <a href="/topics">topics</a> to search for.</li>
+    <li>In <a href="/settings">Settings</a>, choose a schedule and where reports go, then press <b>Run now</b>.</li>
+  </ol>
+</div>
+{% endif %}
+
+<div class="grid">
+  <div class="panel stat">
+    <div class="label">Competitors watched</div>
+    <div class="value">{{ n_comp }}</div>
+    <div class="sub">{{ n_topics }} topics each</div>
+  </div>
+  <div class="panel stat">
+    <div class="label">Schedule</div>
+    <div class="value">{% if cfg.schedule_enabled %}<span class="badge on">On</span>{% else %}<span class="badge off">Off</span>{% endif %}</div>
+    <div class="sub">{% if next_run %}Next run {{ next_run.strftime('%a %d %b %H:%M %Z') }}{% else %}<a href="/settings">Set a schedule</a>{% endif %}</div>
+  </div>
+  <div class="panel stat">
+    <div class="label">Latest report</div>
+    {% if latest %}
+    <div class="value"><a href="/runs/{{ latest.id }}">#{{ latest.id }}</a></div>
+    <div class="sub">{{ latest.new_sources_count }} new of {{ latest.sources_count }} sources · {{ latest.started_at.strftime('%d %b %H:%M') }} UTC</div>
+    {% else %}
+    <div class="value">—</div><div class="sub">No reports yet</div>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" action="/run" class="actions">
+  <button type="submit" {{ 'disabled' if running }}>{{ 'Running…' if running else 'Run now' }}</button>
+  <span class="hint">A run searches every enabled competitor for every enabled topic, then writes the report. It takes a few minutes.</span>
+</form>
+
+{% if latest %}
+<h2>Latest executive summary</h2>
+<div class="panel report">
+  {% set parts = latest.report.split('## What changed') %}
+  {{ parts[0] | md }}
+  <p><a href="/runs/{{ latest.id }}">Read the full report →</a></p>
+</div>
+{% endif %}
+
+<h2>Recent runs</h2>
+{% include "_runs_table.html" %}
+{% endblock %}

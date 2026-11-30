@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Topics · Competitor Watch{% endblock %}
+{% block content %}
+<h1>Topics</h1>
+<p class="lead">What to look for about each competitor. In the query, <code>{competitor}</code> is replaced by the competitor's name.</p>
+
+{% for t in items %}
+<form method="post" action="/topics/save" class="panel">
+  <input type="hidden" name="id" value="{{ t.id }}">
+  <div class="row">
+    <div><label>Name</label><input type="text" name="name" value="{{ t.name }}" required></div>
+    <div><label>Search in</label>
+      <select name="source">
+        {% for key, label in TOPIC_SOURCES.items() %}<option value="{{ key }}" {{ 'selected' if t.source == key }}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <label>Search query</label>
+  <input type="text" name="query_template" value="{{ t.query_template }}" required>
+  <label class="check"><input type="checkbox" name="enabled" value="true" {{ 'checked' if t.enabled }}> Enabled</label>
+  <div class="actions">
+    <button type="submit">Save</button>
+    <button class="danger" type="submit" formaction="/topics/{{ t.id }}/delete" onclick="return confirm('Delete this topic?')">Delete</button>
+  </div>
+</form>
+{% endfor %}
+
+<h2>Add a topic</h2>
+<form method="post" action="/topics/save" class="panel">
+  <div class="row">
+    <div><label>Name</label><input type="text" name="name" required placeholder="Partnerships"></div>
+    <div><label>Search in</label>
+      <select name="source">
+        {% for key, label in TOPIC_SOURCES.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <label>Search query</label>
+  <input type="text" name="query_template" required placeholder="{competitor} partnership integration announcement">
+  <input type="hidden" name="enabled" value="true">
+  <div class="actions"><button type="submit">Add topic</button></div>
+</form>
+{% endblock %}

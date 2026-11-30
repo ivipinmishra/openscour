@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Our company · Competitor Watch{% endblock %}
+{% block content %}
+<h1>Our company</h1>
+<p class="lead">What competitors are compared against. The more specific this is, the sharper the recommendations.</p>
+<form method="post" action="/company" class="panel">
+  <div class="row">
+    <div><label>Company name</label><input type="text" name="name" value="{{ company.name }}" required></div>
+    <div><label>Website</label><input type="text" name="website" value="{{ company.website }}" placeholder="https://example.com"></div>
+  </div>
+  <label>Products and features <span class="hint">What you sell, key features, recent releases</span></label>
+  <textarea name="products" rows="5">{{ company.products }}</textarea>
+  <label>Pricing <span class="hint">Plans and prices</span></label>
+  <textarea name="pricing" rows="4">{{ company.pricing }}</textarea>
+  <label>Current offers and promotions <span class="hint">Discounts, trials, bundles running now, with end dates</span></label>
+  <textarea name="current_offers" rows="4">{{ company.current_offers }}</textarea>
+  <label>Positioning <span class="hint">Target customers, strengths, how you differ</span></label>
+  <textarea name="positioning" rows="4">{{ company.positioning }}</textarea>
+  <div class="actions"><button type="submit">Save</button></div>
+</form>
+{% endblock %}

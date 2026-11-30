@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Settings · Competitor Watch{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="lead">Schedule, search, analysis and delivery. Changes apply from the next run.</p>
+<form method="post" action="/settings">
+
+<div class="panel">
+  <h2 style="margin-top:0">Schedule</h2>
+  <label class="check"><input type="checkbox" name="schedule_enabled" value="true" {{ 'checked' if cfg.schedule_enabled }}> Run automatically</label>
+  <div class="row">
+    <div><label>Frequency</label>
+      <select name="frequency">
+        {% for v, l in [('hourly','Every hour'),('daily','Every day'),('weekly','Every week')] %}<option value="{{ v }}" {{ 'selected' if cfg.frequency == v }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>Day <span class="hint">weekly only</span></label>
+      <select name="run_day_of_week">
+        {% for v, l in [('mon','Monday'),('tue','Tuesday'),('wed','Wednesday'),('thu','Thursday'),('fri','Friday'),('sat','Saturday'),('sun','Sunday')] %}<option value="{{ v }}" {{ 'selected' if cfg.run_day_of_week == v }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>Hour <span class="hint">0–23</span></label><input type="number" name="run_hour" min="0" max="23" value="{{ cfg.run_hour }}"></div>
+    <div><label>Minute</label><input type="number" name="run_minute" min="0" max="59" value="{{ cfg.run_minute }}"></div>
+    <div><label>Time zone</label><input type="text" name="timezone" value="{{ cfg.timezone }}" placeholder="Asia/Kolkata"></div>
+  </div>
+  <p class="hint">{% if next_run %}Next run: {{ next_run.strftime('%A %d %B %Y, %H:%M %Z') }}{% else %}No run scheduled.{% endif %}</p>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Search</h2>
+  <label>OpenScour server URL</label>
+  <input type="text" name="openscour_url" value="{{ cfg.openscour_url }}" required>
+  <p class="hint">OpenScour API key: {{ 'set' if env.OPENSCOUR_API_KEY else 'not set' }} (environment variable <code>OPENSCOUR_API_KEY</code>; only needed if the server has <code>API_KEYS</code>).</p>
+  <div class="row">
+    <div><label>Look back</label>
+      <select name="time_range">
+        {% for v, l in [('day','Last day'),('week','Last week'),('month','Last month'),('year','Last year'),('','Any time')] %}<option value="{{ v }}" {{ 'selected' if cfg.time_range == v }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>Depth</label>
+      <select name="search_depth">
+        <option value="advanced" {{ 'selected' if cfg.search_depth == 'advanced' }}>Advanced (more pages, slower)</option>
+        <option value="basic" {{ 'selected' if cfg.search_depth == 'basic' }}>Basic (fast)</option>
+      </select>
+    </div>
+    <div><label>Results per query</label><input type="number" name="results_per_query" min="1" max="20" value="{{ cfg.results_per_query }}"></div>
+    <div><label>Max sources per competitor</label><input type="number" name="max_sources_per_competitor" min="1" max="50" value="{{ cfg.max_sources_per_competitor }}"></div>
+    <div><label>Language <span class="hint">optional, e.g. en-IN</span></label><input type="text" name="language" value="{{ cfg.language }}"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Analysis (LLM)</h2>
+  <p class="hint">Each run sends your company profile and every source found to this LLM, which compares them and writes the report.</p>
+  <div class="row">
+    <div><label>Provider</label>
+      <select name="llm_provider" id="llm_provider">
+        {% for v, l in providers.items() %}<option value="{{ v }}" {{ 'selected' if cfg.llm_provider == v }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label>Model</label><input type="text" name="llm_model" id="llm_model" value="{{ cfg.llm_model }}"></div>
+  </div>
+
+  <div data-show="anthropic openai_compatible">
+    <label>API key <span class="hint">{{ key_status }}</span></label>
+    {% if can_store_keys %}
+    <input type="password" name="llm_api_key" autocomplete="new-password" placeholder="Paste your API key, e.g. sk-…">
+    <p class="hint">Saved encrypted in the database when you press Save; only the last 4 characters are shown afterwards. Leave empty to keep the saved key. Changing the provider or the API base URL removes the saved key, so a key is never sent anywhere it wasn't entered for.</p>
+    {% if cfg.llm_api_key_encrypted %}<label class="check"><input type="checkbox" name="clear_api_key" value="true"> Remove the saved key</label>{% endif %}
+    {% else %}
+    <p class="flash err">To save API keys here, set <code>APP_SECRET_KEY</code> in <code>competitor-watch/.env</code> and restart the app (see <code>.env.example</code>).</p>
+    {% endif %}
+  </div>
+
+  <div data-show="openai_compatible">
+    <label>API base URL <span class="hint">e.g. https://api.openai.com/v1, or http://host.docker.internal:11434/v1 for a local Ollama</span></label>
+    <input type="text" name="llm_base_url" value="{{ cfg.llm_base_url }}" placeholder="https://api.openai.com/v1">
+  </div>
+
+  <div data-show="bedrock">
+    <label>AWS region</label><input type="text" name="aws_region" value="{{ cfg.aws_region }}">
+    <p class="hint">Uses the server's AWS credentials (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY in .env, or an instance role).</p>
+  </div>
+
+  <label>Extra instructions for the analyst <span class="hint">Optional, e.g. "We only sell in India; ignore US-only offers. Flag any price under ₹999."</span></label>
+  <textarea name="analysis_instructions" rows="4">{{ cfg.analysis_instructions }}</textarea>
+  <div class="actions"><button type="submit" class="secondary" formaction="/settings?test_llm=1">Save and test LLM connection</button></div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0">Delivery</h2>
+  <label>App address <span class="hint">Used for "open the full report" links in Slack and email</span></label>
+  <input type="text" name="app_base_url" value="{{ cfg.app_base_url }}">
+  <label>Slack incoming webhook URL <span class="hint">Leave empty to skip Slack</span></label>
+  <input type="text" name="slack_webhook_url" value="{{ cfg.slack_webhook_url }}" placeholder="https://hooks.slack.com/services/…">
+  <label>Email recipients <span class="hint">Comma-separated. Leave empty to skip email.</span></label>
+  <input type="text" name="email_to" value="{{ cfg.email_to }}">
+  <div class="row">
+    <div><label>From address</label><input type="text" name="email_from" value="{{ cfg.email_from }}"></div>
+    <div><label>SMTP host</label><input type="text" name="smtp_host" value="{{ cfg.smtp_host }}" placeholder="smtp.example.com"></div>
+    <div><label>SMTP port</label><input type="number" name="smtp_port" value="{{ cfg.smtp_port }}"></div>
+    <div><label>SMTP username</label><input type="text" name="smtp_username" value="{{ cfg.smtp_username }}"></div>
+  </div>
+  <p class="hint">SMTP password: {{ 'set' if env.SMTP_PASSWORD else 'not set' }} (environment variable <code>SMTP_PASSWORD</code>, kept out of the database).</p>
+</div>
+
+<div class="actions"><button type="submit">Save settings</button></div>
+</form>
+<script>
+  // Show only the fields that apply to the chosen LLM provider.
+  (function () {
+    var select = document.getElementById("llm_provider");
+    var model = document.getElementById("llm_model");
+    var defaults = {{ default_models | tojson }};
+    var previous = select.value;
+    select.addEventListener("change", function () {
+      // Swap the model to the new provider's default unless a custom model was typed.
+      if (!model.value.trim() || model.value.trim() === defaults[previous]) model.value = defaults[select.value];
+      model.placeholder = defaults[select.value];
+      previous = select.value;
+    });
+    model.placeholder = defaults[select.value];
+    function update() {
+      document.querySelectorAll("[data-show]").forEach(function (el) {
+        el.hidden = el.dataset.show.split(" ").indexOf(select.value) < 0;
+      });
+    }
+    select.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}
