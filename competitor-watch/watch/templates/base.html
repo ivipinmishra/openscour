@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Competitor Watch{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% set path = request.url.path %}
+  <header class="top">
+    <div class="inner">
+      <a class="brand" href="/">Competitor Watch</a>
+      <nav>
+        <a href="/" class="{{ 'active' if path == '/' }}">Dashboard</a>
+        <a href="/company" class="{{ 'active' if path.startswith('/company') }}">Our company</a>
+        <a href="/competitors" class="{{ 'active' if path.startswith('/competitors') }}">Competitors</a>
+        <a href="/topics" class="{{ 'active' if path.startswith('/topics') }}">Topics</a>
+        <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">Settings</a>
+        <a href="/runs" class="{{ 'active' if path.startswith('/runs') }}">Reports</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    {% if flash %}<div class="flash ok">{{ flash }}</div>{% endif %}
+    {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

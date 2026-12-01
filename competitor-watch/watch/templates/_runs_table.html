@@ -1,0 +1,21 @@
+{% if runs %}
+<div class="panel table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Started (UTC)</th><th>Trigger</th><th>Status</th><th>Sources</th><th>New</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td><a href="/runs/{{ r.id }}">#{{ r.id }}</a></td>
+      <td>{{ r.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ r.trigger }}</td>
+      <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.sources_count }}</td>
+      <td>{{ r.new_sources_count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No runs yet.</p>
+{% endif %}

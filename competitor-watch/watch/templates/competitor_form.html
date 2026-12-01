@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name if item else 'Add competitor' }} · Competitor Watch{% endblock %}
+{% block content %}
+<h1>{{ item.name if item else 'Add competitor' }}</h1>
+<p class="lead"><a href="/competitors">← All competitors</a></p>
+<form method="post" action="/competitors/save" class="panel">
+  {% if item %}<input type="hidden" name="id" value="{{ item.id }}">{% endif %}
+  <div class="row">
+    <div><label>Name</label><input type="text" name="name" value="{{ item.name if item else '' }}" required placeholder="RivalCo"></div>
+    <div><label>Website</label><input type="text" name="website" value="{{ item.website if item else '' }}" placeholder="https://rivalco.com"></div>
+  </div>
+  <label>Domains <span class="hint">One per line. Topics set to "Competitor sites only" search just these.</span></label>
+  <textarea name="domains" class="mono" rows="3" placeholder="rivalco.com&#10;blog.rivalco.com">{{ item.domains if item else '' }}</textarea>
+  <label>Pages to watch <span class="hint">One URL per line, up to 20: pricing, promotions, release notes. Read directly on every run, so changes are caught even when search engines miss them.</span></label>
+  <textarea name="watch_pages" class="mono" rows="4" placeholder="https://rivalco.com/pricing&#10;https://rivalco.com/changelog">{{ item.watch_pages if item else '' }}</textarea>
+  <label>Notes for the analyst <span class="hint">Optional context, e.g. "our main rival in enterprise; undercuts on price"</span></label>
+  <textarea name="notes" rows="3">{{ item.notes if item else '' }}</textarea>
+  <label class="check"><input type="checkbox" name="enabled" value="true" {{ 'checked' if (not item or item.enabled) }}> Include in runs</label>
+  <div class="actions"><button type="submit">Save</button><a class="btn secondary" href="/competitors">Cancel</a></div>
+</form>
+{% endblock %}

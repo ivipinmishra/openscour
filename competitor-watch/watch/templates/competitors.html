@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Competitors · Competitor Watch{% endblock %}
+{% block content %}
+<h1>Competitors</h1>
+<p class="lead">Every enabled competitor is searched for every enabled topic on each run.</p>
+<div class="actions" style="margin:0 0 16px"><a class="btn" href="/competitors/new">Add competitor</a></div>
+{% if items %}
+<div class="panel table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Domains</th><th>Watched pages</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for c in items %}
+    <tr>
+      <td><a href="/competitors/{{ c.id }}">{{ c.name }}</a></td>
+      <td class="mono">{{ c.domain_list() | join(', ') or '—' }}</td>
+      <td>{{ c.watch_page_list() | length }}</td>
+      <td>{% if c.enabled %}<span class="badge on">Enabled</span>{% else %}<span class="badge muted">Paused</span>{% endif %}</td>
+      <td style="text-align:right">
+        <form class="inline" method="post" action="/competitors/{{ c.id }}/delete" onsubmit="return confirm('Delete {{ c.name }}? Past reports keep their findings.')">
+          <button class="danger" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No competitors yet. <a href="/competitors/new">Add the first one</a>.</p>
+{% endif %}
+{% endblock %}

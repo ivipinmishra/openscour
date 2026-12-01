@@ -67,3 +67,9 @@ services:
     depends_on:
       - searxng
     restart: unless-stopped
+
+networks:
+  default:
+    # A fixed name, so other stacks (such as competitor-watch/) can join it
+    # and reach the API at http://api:8000 without going through the host.
+    name: openscour

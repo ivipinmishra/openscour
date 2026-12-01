@@ -1,0 +1,70 @@
+# Competitor Watch: the web UI and its Postgres database.
+# Needs an OpenScour server: start the one in the repository root first (`docker compose up -d`
+# there). This stack joins its "openscour" network and reaches the API at http://api:8000.
+services:
+  db:
+    image: postgres:16.4-alpine
+    environment:
+      - POSTGRES_DB=competitor_watch
+      - POSTGRES_USER=watch
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-watch}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Bound to this machine only, for psql or a database GUI.
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watch -d competitor_watch"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://watch:${POSTGRES_PASSWORD:-watch}@db:5432/competitor_watch
+      # Used only to fill in the Settings page on first start; change it there afterwards.
+      # "api" is the OpenScour service, reached over the shared "openscour" network.
+      - OPENSCOUR_BASE_URL=${OPENSCOUR_BASE_URL:-http://api:8000}
+      - APP_BASE_URL=${APP_BASE_URL:-http://localhost:8080}
+      # Encrypts API keys entered on the Settings page. Required to save keys in the UI.
+      - APP_SECRET_KEY
+      # Optional: LLM keys from the environment instead of the Settings page.
+      - ANTHROPIC_API_KEY
+      - OPENAI_API_KEY
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - OPENSCOUR_API_KEY
+      - SMTP_PASSWORD
+      - UI_USERNAME
+      - UI_PASSWORD
+      - SEARCH_PAUSE_SECONDS
+      - ALLOWED_ORIGINS
+    networks:
+      - default
+      - openscour
+    # Lets an LLM running on this machine (e.g. Ollama) be reached at host.docker.internal.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  openscour:
+    external: true
